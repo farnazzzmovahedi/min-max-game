@@ -2,6 +2,7 @@ import numpy as np
 import pygame
 from game import AngryGame, PygameInit
 from scipy.sparse.csgraph import minimum_spanning_tree
+evaluation_counter = 0
 
 def calculate_manhattan_distance(pos1, pos2):
     """
@@ -45,8 +46,11 @@ def evaluate(grid, num_actions, collected_eggs, previous_positions):
     Enhanced heuristic function to evaluate the grid.
     Includes stronger penalties for oscillation and rewards for reaching the slingshot.
     """
+    # global evaluation_counter
+    # evaluation_counter += 1
     hen_pos = AngryGame.get_hen_position(grid)
     sling_pos = AngryGame.get_slingshot_position(grid)
+    queen_pos = AngryGame.get_queen_position(grid)
     pig_positions = AngryGame.get_pig_coordinate(grid)
     score = AngryGame.calculate_score(grid, num_actions)
 
@@ -55,32 +59,46 @@ def evaluate(grid, num_actions, collected_eggs, previous_positions):
     score -= step_penalty
 
     # Encourage collecting eggs if fewer than 7 are collected
-    if collected_eggs < 7:
+    if collected_eggs < 8:
         for egg_pos in AngryGame.get_egg_coordinate(grid):
             if hen_pos:
-                score -= 50 * (abs(hen_pos[0] - egg_pos[0]) + abs(hen_pos[1] - egg_pos[1]))
+                score -= 200 * (abs(hen_pos[0] - egg_pos[0]) + abs(hen_pos[1] - egg_pos[1]))
 
     # Reward for reaching the slingshot after collecting at least 7 eggs
-    if collected_eggs >= 7 and hen_pos and sling_pos:
+    if collected_eggs == 8 and hen_pos and sling_pos:
         dist_to_sling = abs(hen_pos[0] - sling_pos[0]) + abs(hen_pos[1] - sling_pos[1])
 
         if dist_to_sling == 0:
             score += 500  # Large reward for reaching the slingshot
         else:
-            score -= 10 * dist_to_sling  # Encourage getting closer to the slingshot
+            score -= 20 * dist_to_sling  # Encourage getting closer to the slingshot
 
-            # Additional penalty for staying close to the slingshot without entering
-            if dist_to_sling <= 2:
-                score -= 50
+        # Oscillation penalty for revisiting recent positions
+        if hen_pos in previous_positions:
+            oscillation_penalty = 50 * previous_positions.count(hen_pos)
+            score -= oscillation_penalty
+
+            # # Additional penalty for staying close to the slingshot without entering
+            # if dist_to_sling <= 2:
+            #     score -= 50
 
     # Avoid proximity to pigs
     if hen_pos:
         for pig_pos in pig_positions:
             score += 5 * (abs(hen_pos[0] - pig_pos[0]) + abs(hen_pos[1] - pig_pos[1]))
 
-    # Penalize oscillation between states
-    if previous_positions.count(hen_pos) > 1:
-        score -= 1000  # Strong penalty for revisiting the same state
+    # Penalty for getting closer to the Queen Pig
+    if hen_pos and queen_pos:
+        dist_to_queen = abs(hen_pos[0] - queen_pos[0]) + abs(hen_pos[1] - queen_pos[1])
+        score -= 30 / (dist_to_queen + 1)  # Larger penalty for being closer to the Queen Pig
+
+    # if distance_to_queen == 0:
+    #     score -= 1000
+
+    # # Oscillation penalty for revisiting recent positions
+    # if hen_pos in previous_positions:
+    #     oscillation_penalty = 10000 * previous_positions.count(hen_pos)
+    #     score -= oscillation_penalty
 
     return score
 
@@ -90,6 +108,7 @@ def minimax(grid, num_actions, depth, is_max_player, alpha, beta, collected_eggs
     Minimax algorithm with alpha-beta pruning, tracking collected eggs and previous positions.
     """
     if depth == 0 or AngryGame.is_win(grid) or AngryGame.is_lose(grid, num_actions):
+        # print(evaluation_counter)
         return evaluate(grid, num_actions, collected_eggs, previous_positions), None
 
     if is_max_player:  # Hen's turn
@@ -140,9 +159,9 @@ def main():
     """
     Main function to run the AngryGame simulation.
     """
-    env = AngryGame(template='simple')
+    env = AngryGame(template='test1')
     screen, clock = PygameInit.initialization()
-    FPS = 30
+    FPS = 15
     env.reset()
     counter = 0
     running = True
@@ -163,7 +182,7 @@ def main():
             _, action = minimax(
                 env.grid,
                 env.num_actions,
-                depth=7,
+                depth=8,
                 is_max_player=True,
                 alpha=float('-inf'),
                 beta=float('inf'),
