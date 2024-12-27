@@ -113,12 +113,13 @@ def evaluate(grid, num_actions, collected_eggs):
                 score += 300 * 1 / ((abs(hen_pos[0] - egg_pos[0]) + abs(hen_pos[1] - egg_pos[1])) + 1)
 
         dist_to_sling = abs(hen_pos[0] - sling_pos[0]) + abs(hen_pos[1] - sling_pos[1])
-        score += 300 * 1 / (dist_to_sling + 1)
+        if dist_to_sling < 3:
+            score += (dist_to_sling + 100)
 
     # Reward for reaching the slingshot after collecting at least 7 eggs
     elif (score >= 1400 or collected_eggs == 8) and hen_pos and sling_pos:
         dist_to_sling = abs(hen_pos[0] - sling_pos[0]) + abs(hen_pos[1] - sling_pos[1])
-        score += 750 * 1 / (dist_to_sling + 1)  # Encourage getting closer to the slingshot
+        score += 800 * 1 / (dist_to_sling + 1)  # Encourage getting closer to the slingshot
 
     # Avoid proximity to pigs
     if hen_pos:
@@ -188,9 +189,9 @@ def main():
     """
     Main function to run the AngryGame simulation.
     """
-    env = AngryGame(template='test4')
+    env = AngryGame(template='test10')
     screen, clock = PygameInit.initialization()
-    FPS = 10
+    FPS = 20
     env.reset()
     counter = 0
     running = True
