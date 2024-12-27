@@ -1,35 +1,8 @@
 import numpy as np
 import pygame
 from game import AngryGame, PygameInit
-from scipy.sparse.csgraph import minimum_spanning_tree
+
 evaluation_counter = 0
-
-def calculate_manhattan_distance(pos1, pos2):
-    """
-    Calculate Manhattan distance between two points.
-    """
-    return abs(pos1[0] - pos2[0]) + abs(pos1[1] - pos2[1])
-
-def calculate_mst(nodes):
-    """
-    Calculate the MST cost for a set of nodes using Manhattan distances.
-    """
-    num_nodes = len(nodes)
-    # Create a distance matrix
-    distance_matrix = np.zeros((num_nodes, num_nodes))
-
-    for i in range(num_nodes):
-        for j in range(num_nodes):
-            if i != j:
-                distance_matrix[i][j] = calculate_manhattan_distance(nodes[i], nodes[j])
-            else:
-                distance_matrix[i][j] = 0
-
-    # Compute MST using scipy
-    mst_matrix = minimum_spanning_tree(distance_matrix)
-    mst_cost = mst_matrix.sum()
-
-    return mst_cost
 
 def get_grid_value(grid, position):
     """
@@ -41,77 +14,25 @@ def get_grid_value(grid, position):
     x, y = position
     return grid[x][y]  # Correct indexing for a 2D list
 
-# def evaluate(grid, num_actions, collected_eggs):
-#     """
-#     Enhanced heuristic function to evaluate the grid.
-#     Includes stronger penalties for oscillation and rewards for reaching the slingshot.
-#     """
-#     # global evaluation_counter
-#     # evaluation_counter += 1
-#     prev_collected_eggs = collected_eggs
-#     hen_pos = AngryGame.get_hen_position(grid)
-#     sling_pos = AngryGame.get_slingshot_position(grid)
-#     queen_pos = AngryGame.get_queen_position(grid)
-#     pig_positions = AngryGame.get_pig_coordinate(grid)
-#     score = AngryGame.calculate_score(grid, num_actions)
-#     egg_positions = AngryGame.get_egg_coordinate(grid)
-#     # print("SCORE", score)
-#
-#     # If score exceeds 1300, prioritize nearest egg heavily
-#     if score < 1300 and hen_pos and sling_pos:
-#         # if collected_eggs != prev_collected_eggs:
-#
-#         nearest_egg = None
-#         min_distance = float('inf')
-#
-#         # Find the nearest egg
-#         for egg_pos in egg_positions:
-#             dist = calculate_manhattan_distance(hen_pos, egg_pos)
-#             if dist < min_distance:
-#                 min_distance = dist
-#                 nearest_egg = egg_pos
-#         # print("nearest_egg", nearest_egg)
-#
-#         score -= 200 * min_distance # Encourage moving towards nearest egg
-#
-#
-#     elif score >= 1300 and sling_pos:
-#         dist_to_sling = abs(hen_pos[0] - sling_pos[0]) + abs(hen_pos[1] - sling_pos[1])
-#
-#         score -= 20 * dist_to_sling  # Encourage getting closer to the slingshot
-#
-#     # Avoid proximity to pigs
-#     if hen_pos:
-#         for pig_pos in pig_positions:
-#             score += 5 * (abs(hen_pos[0] - pig_pos[0]) + abs(hen_pos[1] - pig_pos[1]))
-#
-#     if hen_pos and queen_pos:
-#         dist_to_queen = abs(hen_pos[0] - queen_pos[0]) + abs(hen_pos[1] - queen_pos[1])
-#         score -= 50 * dist_to_queen
-#
-#     return score
 
 
 def evaluate(grid, num_actions, collected_eggs):
     """
-    Enhanced heuristic function to evaluate the grid.
+    heuristic function to evaluate the grid.
     """
-    # global evaluation_counter
-    # evaluation_counter += 1
     hen_pos = AngryGame.get_hen_position(grid)
     sling_pos = AngryGame.get_slingshot_position(grid)
     queen_pos = AngryGame.get_queen_position(grid)
     pig_positions = AngryGame.get_pig_coordinate(grid)
     score = AngryGame.calculate_score(grid, num_actions)
 
-    # Encourage collecting eggs if fewer than 7 are collected
+    # Encourage collecting eggs if score is fewer than 1400
     if score < 1400 and sling_pos and hen_pos:
-        # step_penalty = 2 ** (num_actions / 25)  # Increases more steeply as steps increase
-        # score -= 50 * step_penalty
         for egg_pos in AngryGame.get_egg_coordinate(grid):
             if hen_pos:
                 score += 300 * 1 / ((abs(hen_pos[0] - egg_pos[0]) + abs(hen_pos[1] - egg_pos[1])) + 1)
 
+        # Reward for not being near slingshot when score is not enough
         dist_to_sling = abs(hen_pos[0] - sling_pos[0]) + abs(hen_pos[1] - sling_pos[1])
         if dist_to_sling < 3:
             score += (dist_to_sling + 100)
