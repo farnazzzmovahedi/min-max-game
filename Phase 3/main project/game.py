@@ -97,9 +97,7 @@ class AngryGame:
         self.__base_grid = copy.deepcopy(self.grid)
 
         self.num_actions = 0
-
-        self.collected_eggs = 0  # Initialize egg counter
-        # self.last_actions = []  # To store the last few actions of the hen
+        self.collected_eggs = 0
 
         self.__hen_image = pygame.image.load("Env/icons/white bird.png")
         self.__hen_image = pygame.transform.scale(self.__hen_image, (self.__tile_size, self.__tile_size))
@@ -166,7 +164,6 @@ class AngryGame:
         new_col = hen_pos[1] + dy
 
         if self.__is_valid_for_hen_position(self.grid, new_row, new_col):
-           
 
             # Check if the new position contains an egg
             if self.grid[new_row][new_col] == 'E':
@@ -386,7 +383,8 @@ class AngryGame:
                 and 0 <= new_col < len(grid[0])
                 and grid[new_row][new_col] != 'R'
                 and grid[new_row][new_col] != 'S'
-                and grid[new_row][new_col] != 'P')
+                and grid[new_row][new_col] != 'P'
+                and grid[new_row][new_col] != 'E')
 
     @classmethod
     def __is_valid_for_hen_position(cls, grid, new_row, new_col):
@@ -453,42 +451,3 @@ class AngryGame:
                     heapq.heappush(open_set, (f_score[neighbor], neighbor))
 
         return float('inf')
-    
-    @staticmethod
-    def is_valid_for_hen_position(grid, row, col):
-        # Check if the position is within the grid boundaries
-        if not (0 <= row < len(grid) and 0 <= col < len(grid[0])):
-            return False
-        # Check if the position is not blocked or already occupied
-        return grid[row][col] in ['T', 'E']  # Assuming 'T' is traversable, 'E' is an egg
-    
-
-    
-
-    # @classmethod
-    # def get_last_hen_action(cls):
-    #     """
-    #     Returns the most recent hen action, or None if no actions are recorded.
-    #     """
-    #     return cls.last_actions[-1] if cls.last_actions else None
-
-    # @classmethod
-    # def record_hen_action(cls, action):
-    #     """
-    #     Records the hen's action.
-    #     Keeps a limited history (e.g., last 5 actions) to detect repetitive behavior.
-    #     """
-    #     cls.last_actions.append(action)
-    #     if len(cls.last_actions) > 5:  # Limit the size of the history
-    #         cls.last_actions.pop(0)
-
-    # @classmethod
-    # def is_repeating_action(cls):
-    #     """
-    #     Detects if the hen's actions are repetitive (e.g., oscillating between two states).
-    #     """
-    #     if len(cls.last_actions) < 2:
-    #         return False
-    #     return len(set(cls.last_actions)) == 1  # All recorded actions are the same
-
-
